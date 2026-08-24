@@ -80,6 +80,19 @@ describe('CSS ↔ token contract (per UI library)', () => {
   }
 });
 
+it('gives the selected StationListCard its tokenized ring and lift', () => {
+  const css = readFileSync(
+    join(process.cwd(), 'src/components/molecules/molecules.css'),
+    'utf8',
+  );
+  const selectedRule = css.match(
+    /\.ev-station-card--selected\s*\{([^}]+)\}/,
+  )?.[1];
+
+  expect(selectedRule).toContain('var(--ev-card-selected-border)');
+  expect(selectedRule).toContain('transform: translateY(-2px)');
+});
+
 describe('layer back-referencing', () => {
   const semantic = layers[1];
 

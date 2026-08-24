@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { VOLT_CODEGEN } from '../libraries/volt/composer/codegen';
+import { seedDoc } from '../libraries/volt/composer/seed';
 import { pascalCase, puckDataToJsx } from './codegen';
 import type { Data } from '@puckeditor/core';
 
@@ -79,6 +80,23 @@ export function QuickActionsScreen() {
     expect(jsx).toContain('<StationListCard station={SAMPLE_STATIONS[1]} variant="selected" />');
     expect(jsx).toContain('<MapPin status="faulted" />'); // count/cluster omitted at 0
     expect(jsx).toContain('<PowerText kw={350} tier={3} emphasis />');
+  });
+
+  it('imports Station detail fixtures from their respective modules', () => {
+    const stationDetail = seedDoc().screens.find(
+      (screen) => screen.name === 'Station detail',
+    )!;
+    const jsx = puckDataToJsxVolt(stationDetail.puckData, stationDetail.name);
+
+    expect(jsx).toContain(
+      "import { SAMPLE_PRICE_BANDS } from '../components/data';",
+    );
+    expect(jsx).toContain(
+      "import { SAMPLE_TARIFF_NOTES } from '../components/tariffs';",
+    );
+    expect(jsx).not.toContain(
+      'import { SAMPLE_PRICE_BANDS, SAMPLE_TARIFF_NOTES }',
+    );
   });
 
   it('mirrors registry semantics for count badges and sessions', () => {
