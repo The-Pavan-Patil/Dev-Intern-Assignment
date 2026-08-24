@@ -13,6 +13,11 @@ describe('library manifest', () => {
     expect(libraryMeta(null).id).toBe(LIBRARIES[0].id);
   });
 
+  it('includes Volt molecules CSS in the CSS contract files', async () => {
+    const volt = await libraryMeta('volt').load();
+    expect(volt.cssFiles).toContain('src/components/molecules/molecules.css');
+  });
+
   for (const meta of LIBRARIES) {
     describe(`pack: ${meta.id}`, () => {
       it('loads and satisfies the UiLibrary contract', async () => {
