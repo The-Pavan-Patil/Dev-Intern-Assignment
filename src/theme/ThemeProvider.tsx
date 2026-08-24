@@ -30,10 +30,6 @@ interface PersistedState {
   appearance: Appearance;
 }
 
-export interface ThemeState extends PersistedState {
-  storageKey: string;
-}
-
 function loadPersisted(
   storageKey: string,
   legacyStorageKeys: string[],
@@ -54,36 +50,6 @@ function loadPersisted(
     }
   }
   return { brand: defaultPreset, appearance: 'light' };
-}
-
-export function createThemeState(
-  storageKey: string,
-  legacyStorageKeys: string[],
-  defaultPreset: BrandDefinition,
-): ThemeState {
-  return {
-    storageKey,
-    ...loadPersisted(storageKey, legacyStorageKeys, defaultPreset),
-  };
-}
-
-export function themeStateForStorageKey(
-  current: ThemeState,
-  storageKey: string,
-  legacyStorageKeys: string[],
-  defaultPreset: BrandDefinition,
-): ThemeState {
-  return current.storageKey === storageKey
-    ? current
-    : createThemeState(storageKey, legacyStorageKeys, defaultPreset);
-}
-
-export function buildThemeLayers(
-  globalTokens: TokenLayerDef,
-  semantic: TokenLayerDef,
-  extraLayers: TokenLayerDef[],
-): TokenLayerDef[] {
-  return [globalTokens, semantic, ...extraLayers];
 }
 
 export function ThemeProvider({
@@ -110,31 +76,17 @@ export function ThemeProvider({
   extraLayers?: TokenLayerDef[];
   children: React.ReactNode;
 }) {
-  const [theme, setTheme] = useState<ThemeState>(() =>
-    createThemeState(storageKey, legacyStorageKeys, defaultPreset),
+  const [persisted] = useState(() =>
+    loadPersisted(storageKey, legacyStorageKeys, defaultPreset),
   );
-  const brand = theme.brand;
-  const appearance = theme.appearance;
-  const setBrand = (nextBrand: BrandDefinition) =>
-    setTheme((current) => ({ ...current, brand: nextBrand }));
-  const setAppearance = (nextAppearance: Appearance) =>
-    setTheme((current) => ({ ...current, appearance: nextAppearance }));
-  const legacyStorageKeyFingerprint = legacyStorageKeys.join('\0');
-
-  useEffect(() => {
-    setTheme((current) =>
-      themeStateForStorageKey(
-        current,
-        storageKey,
-        legacyStorageKeys,
-        defaultPreset,
-      ),
-    );
-  }, [storageKey, legacyStorageKeyFingerprint, defaultPreset]);
+  const [brand, setBrand] = useState<BrandDefinition>(persisted.brand);
+  const [appearance, setAppearance] = useState<Appearance>(
+    persisted.appearance,
+  );
 
   const semantic = useMemo(() => buildSemantic(brand), [buildSemantic, brand]);
   const layers = useMemo(
-    () => buildThemeLayers(globalTokens, semantic, extraLayers),
+    () => [semantic, globalTokens, ...extraLayers],
     [globalTokens, semantic, extraLayers],
   );
   const emitted = useMemo(
@@ -153,7 +105,6 @@ export function ThemeProvider({
   }, [emitted, appearance]);
 
   useEffect(() => {
-    if (theme.storageKey !== storageKey) return;
     try {
       localStorage.setItem(
         storageKey,
@@ -162,7 +113,7 @@ export function ThemeProvider({
     } catch {
       // Persistence is best-effort.
     }
-  }, [storageKey, theme.storageKey, brand, appearance]);
+  }, [storageKey, brand, appearance]);
 
   const value = useMemo(
     () => ({ brand, setBrand, appearance, setAppearance, layers, emitted }),

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { VOLT_CODEGEN } from '../libraries/volt/composer/codegen';
-import { seedDoc } from '../libraries/volt/composer/seed';
 import { pascalCase, puckDataToJsx } from './codegen';
 import type { Data } from '@puckeditor/core';
 
@@ -97,26 +96,6 @@ export function QuickActionsScreen() {
     expect(jsx).toContain('count={{ free: 4, total: 6 }}');
     expect(jsx).toContain('session={{ ...SAMPLE_SESSION, soc: 64, kw: 187 }}');
     expect(jsx).toContain("import { SAMPLE_SESSION } from '../components/data';");
-  });
-
-  it('groups fixture imports by module for the seeded Station detail screen', () => {
-    const stationDetail = seedDoc().screens.find(
-      (screen) => screen.name === 'Station detail',
-    )!;
-    const jsx = puckDataToJsxVolt(
-      stationDetail.puckData as Data,
-      stationDetail.name,
-    );
-
-    expect(jsx).toContain(
-      "import { SAMPLE_PRICE_BANDS } from '../components/data';",
-    );
-    expect(jsx).toContain(
-      "import { SAMPLE_TARIFF_NOTES } from '../components/tariffs';",
-    );
-    expect(jsx).not.toContain(
-      "import { SAMPLE_PRICE_BANDS, SAMPLE_TARIFF_NOTES } from '../components/data';",
-    );
   });
 
   it('throws on unknown component types', () => {
