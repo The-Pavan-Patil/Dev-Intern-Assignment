@@ -52,15 +52,7 @@ function loadPersisted(
   return { brand: defaultPreset, appearance: 'light' };
 }
 
-export function ThemeProvider({
-  globalTokens = GLOBAL_TOKENS,
-  buildSemantic = buildSemanticTokens,
-  defaultPreset = DEFAULT_PRESET,
-  storageKey = 'prism-ui-theme:volt',
-  legacyStorageKeys = [],
-  extraLayers = [],
-  children,
-}: {
+type ThemeProviderProps = {
   /** Layer 1 primitives — supplied by the active UI library. */
   globalTokens?: TokenLayerDef;
   /** Semantic-layer builder — the library composes the shared core with its
@@ -75,7 +67,26 @@ export function ThemeProvider({
   /** Higher layers (e.g. component tokens) merged on top of global+semantic. */
   extraLayers?: TokenLayerDef[];
   children: React.ReactNode;
-}) {
+};
+
+export function ThemeProvider(props: ThemeProviderProps) {
+  return (
+    <ThemeProviderState
+      key={props.storageKey ?? 'prism-ui-theme:volt'}
+      {...props}
+    />
+  );
+}
+
+function ThemeProviderState({
+  globalTokens = GLOBAL_TOKENS,
+  buildSemantic = buildSemanticTokens,
+  defaultPreset = DEFAULT_PRESET,
+  storageKey = 'prism-ui-theme:volt',
+  legacyStorageKeys = [],
+  extraLayers = [],
+  children,
+}: ThemeProviderProps) {
   const [persisted] = useState(() =>
     loadPersisted(storageKey, legacyStorageKeys, defaultPreset),
   );
@@ -86,7 +97,7 @@ export function ThemeProvider({
 
   const semantic = useMemo(() => buildSemantic(brand), [buildSemantic, brand]);
   const layers = useMemo(
-    () => [semantic, globalTokens, ...extraLayers],
+    () => [globalTokens, semantic, ...extraLayers],
     [globalTokens, semantic, extraLayers],
   );
   const emitted = useMemo(
